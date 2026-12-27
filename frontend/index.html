@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick Poll | Tea or coffee?</title>
+<style>
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#f8f4ea; color:#203b34; font:17px system-ui }
+  main { width:min(88%,420px) }
+  strong { letter-spacing:.18em; font-size:.8rem }
+  h1 { font: bold 2.9rem Georgia; margin:14px 0 28px }
+  button { display:flex; justify-content:space-between; background:#206452; color:white; width:100%; padding:20px; margin:12px 0; border:0; border-radius:14px; font:bold 1.2rem system-ui; cursor:pointer }
+  button + button { background:#874626 }
+  button:hover { filter:brightness(1.15) }
+  p { font-size:.95rem }
+</style>
+<main>
+  <strong>QUICK POLL</strong>
+  <h1>Tea or coffee?</h1>
+  <button value="tea">🍵 Tea <span id="tea">–</span></button>
+  <button value="coffee">☕ Coffee <span id="coffee">–</span></button>
+  <p id="message" role="status">Loading totals…</p>
+</main>
+<script>
+  const message = document.querySelector('#message')
+  async function refresh() {
+    try {
+      const response = await fetch('/api/results', {cache: 'no-store'})
+      if (!response.ok) throw Error()
+      const totals = await response.json()
+      for (const name of ['tea', 'coffee']) {
+        document.getElementById(name).textContent = totals[name]
+      }
+      message.textContent = (totals.tea + totals.coffee) + ' votes · Choose a drink to vote'
+    } catch {
+      message.textContent = 'Results unavailable. Reload to check totals.'
+    }
+  }
+  for (const button of document.querySelectorAll('button')) {
+    button.onclick = async () => {
+      try {
+        const response = await fetch('/api/vote/' + button.value, {method:'POST'})
+        if (!response.ok) throw Error()
+        await refresh()
+      } catch {
+        message.textContent = 'Could not confirm your vote.'
+      }
+    }
+  }
+  refresh()
+</script>
+</html>

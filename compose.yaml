@@ -1,0 +1,35 @@
+services:
+  poll-db:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - votes:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 1s
+      retries: 10
+
+  poll-votes:
+    build: ./backend
+    depends_on:
+      poll-db:
+        condition: service_healthy
+
+  poll-results:
+    build: ./backend
+    command: ["python", "results.py"]
+    depends_on:
+      poll-db:
+        condition: service_healthy
+
+  poll-web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8082:80"
+    depends_on:
+      - poll-votes
+      - poll-results
+
+volumes:
+  votes:
